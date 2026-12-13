@@ -13,7 +13,9 @@ import { errorMessage } from "../util/error";
 
 export type View = "chat" | "settings";
 
-export type PanelDialog = "key" | "context" | "doctor" | "bypass";
+export type SettingsTab = "general" | "agent" | "connectors" | "skills" | "personal" | "account" | "about";
+
+export type PanelDialog = "key" | "context" | "doctor" | "memory" | "bypass";
 
 export interface Diagnosis {
   keyTail: string | null;
@@ -35,6 +37,7 @@ export interface AppState {
   project: ProjectInfo;
   sessions: SessionSummary[];
   view: View;
+  settingsTab: SettingsTab;
   drawerOpen: boolean;
   dialog: PanelDialog | null;
   error: string | null;
@@ -94,6 +97,7 @@ export class Controller {
     project: { id: null, name: "", saved: false },
     sessions: [],
     view: "chat",
+    settingsTab: "general",
     drawerOpen: false,
     dialog: null,
     error: null,
@@ -112,7 +116,7 @@ export class Controller {
       model: (id) => this.state.models.find((option) => option.id === id) ?? null,
       instructions: () => renderInstructions(this.state.settings.globalInstructions),
       tools: () => [...this.tools, ...this.connectorTools],
-      skills: () => this.state.skills.filter((skill) => !this.state.settings.disabledSkills.includes(skill.name)),
+      skills: () => this.enabledSkills(),
       projectId: async () => {
         const id = await callHost("ensureProjectId");
         this.update({ project: { ...this.state.project, id } });
@@ -322,8 +326,12 @@ export class Controller {
     else void this.updateSettings({ permissionMode: mode });
   }
 
-  setView(view: View): void {
-    this.update({ view, drawerOpen: false });
+  setView(view: View, settingsTab: SettingsTab = "general"): void {
+    this.update({ view, settingsTab, drawerOpen: false });
+  }
+
+  enabledSkills(): SkillInfo[] {
+    return this.state.skills.filter((skill) => !this.state.settings.disabledSkills.includes(skill.name));
   }
 
   async updateSettings(patch: Partial<Settings>): Promise<void> {

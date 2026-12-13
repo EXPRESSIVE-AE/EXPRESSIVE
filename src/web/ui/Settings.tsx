@@ -12,12 +12,11 @@ import { Pressable } from "./Pressable";
 import type { SkillInfo, SkillPreview } from "../../shared/protocol";
 import { useAppState, useController, useT } from "./store";
 import { errorMessage } from "../../util/error";
+import type { SettingsTab } from "../controller";
 
 const INSTRUCTIONS_LIMIT = 5000;
 
-type Tab = "general" | "agent" | "connectors" | "skills" | "personal" | "account" | "about";
-
-const TABS: Array<{ id: Tab; label: MessageKey; icon: IconName }> = [
+const TABS: Array<{ id: SettingsTab; label: MessageKey; icon: IconName }> = [
   { id: "general", label: "ui.settings.tab.general", icon: "sliders" },
   { id: "agent", label: "ui.settings.tab.agent", icon: "bot" },
   { id: "connectors", label: "ui.settings.tab.connectors", icon: "plug" },
@@ -611,7 +610,8 @@ function AboutTab() {
 
 export function Settings() {
   const t = useT();
-  const [tab, setTab] = useState<Tab>("general");
+  const app = useAppState();
+  const [tab, setTab] = useState<SettingsTab>(app.settingsTab);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const tabs = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });

@@ -5,6 +5,7 @@ import { ConfirmDialog, Dialog } from "./Dialog";
 import { Icon } from "./icons";
 import { InfoDialogs } from "./InfoDialogs";
 import { KeyDialog } from "./KeyDialog";
+import { MemoryList } from "./MemoryList";
 import { Onboarding } from "./Onboarding";
 import { OverlayScrollbar } from "./OverlayScrollbar";
 import { Settings } from "./Settings";
@@ -95,6 +96,9 @@ export function App() {
       {drawer.mounted && <Drawer visible={drawer.visible} />}
       <Dialog open={app.view === "settings"} size="large" title={t("ui.settings")} onClose={() => controller.setView("chat")}>
         <Settings />
+      </Dialog>
+      <Dialog open={app.dialog === "memory"} size="large" title={t("ui.settings.memoryManage")} onClose={() => controller.setDialog(null)}>
+        <MemoryList />
       </Dialog>
       {overlays}
     </div>

@@ -76,7 +76,26 @@ export function Composer() {
   const mentionRequest = useRef(0);
   const restored = useRef<string | null>(null);
   const dropBase = useRef<string | null>(null);
-  const context: CommandContext = { controller, t, language: app.language };
+
+  const focusAt = (caret: number) => {
+    requestAnimationFrame(() => {
+      area.current?.focus();
+      area.current?.setSelectionRange(caret, caret);
+    });
+  };
+
+  const rememberMention = (mention: Mention) => {
+    setMentions((current) => [...current.filter((entry) => entry.label !== mention.label), mention]);
+  };
+
+  const insertMention = (mention: Mention) => {
+    const inserted = `@${mention.label} `;
+    setText(inserted);
+    rememberMention(mention);
+    focusAt(inserted.length);
+  };
+
+  const context: CommandContext = { controller, t, language: app.language, insertMention };
   const mentionQuery = suggestion?.kind === "mention" ? suggestion.query : null;
 
   useEffect(() => {
@@ -134,17 +153,10 @@ export function Composer() {
     reset();
   };
 
-  const focusAt = (caret: number) => {
-    requestAnimationFrame(() => {
-      area.current?.focus();
-      area.current?.setSelectionRange(caret, caret);
-    });
-  };
-
   const execute = (command: Command, value: string | null) => {
-    void command.run(context, value);
     setText("");
     setSuggestion(null);
+    void command.run(context, value);
   };
 
   const change = (value: string) => {
@@ -167,7 +179,7 @@ export function Composer() {
     const inserted = `@${item.name} `;
     const next = text.slice(0, start) + inserted + text.slice(start + 1 + query.length);
     setText(next);
-    setMentions((current) => [...current.filter((mention) => mention.label !== item.name), { label: item.name, reference: item.reference }]);
+    rememberMention({ label: item.name, reference: item.reference });
     setSuggestion(null);
     focusAt(start + inserted.length);
   };
@@ -273,7 +285,6 @@ export function Composer() {
           ))}
         </div>
       )}
-      {suggestion && rows.length > 0 && <Picker rows={rows} active={activeRow} onPick={pick} onHover={setActive} />}
       <div
         className={`composer${readOnly ? " is-disabled" : ""}`}
         onMouseDown={(event) => {
@@ -282,6 +293,7 @@ export function Composer() {
           area.current?.focus();
         }}
       >
+        {suggestion && rows.length > 0 && <Picker rows={rows} active={activeRow} onPick={pick} onHover={setActive} />}
         {attachments.length > 0 && (
           <div className="tiles">
             {attachments.map((file) => (

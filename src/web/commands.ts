@@ -1,4 +1,5 @@
 import type { MessageKey, Translate } from "../i18n";
+import type { Mention } from "../agent/transcript";
 import type { Effort } from "../providers/provider";
 import { COMPACTION_RATIOS, effectiveEffort, selectedModel, type PermissionMode } from "../shared/settings";
 import type { Controller, PanelDialog } from "./controller";
@@ -14,6 +15,7 @@ export interface CommandContext {
   controller: Controller;
   t: Translate;
   language: string;
+  insertMention(mention: Mention): void;
 }
 
 export interface Command {
@@ -115,6 +117,22 @@ const resumeCommand: Command = {
   },
 };
 
+const skillCommand: Command = {
+  name: "skill",
+  description: "command.skill",
+  available: ({ controller }) => controller.enabledSkills().length > 0,
+  options: ({ controller }) => controller.enabledSkills().map((skill) => ({ value: skill.name, label: skill.name, detail: skill.description })),
+  run: ({ insertMention }, value) => {
+    if (value) insertMention({ label: value, reference: `skill "${value}"` });
+  },
+};
+
+const instructionsCommand: Command = {
+  name: "instructions",
+  description: "command.instructions",
+  run: ({ controller }) => controller.setView("settings", "personal"),
+};
+
 const settingsCommand: Command = {
   name: "settings",
   description: "command.settings",
@@ -127,7 +145,26 @@ const dialogCommand = (name: Exclude<PanelDialog, "bypass">): Command => ({
   run: ({ controller }) => controller.setDialog(name),
 });
 
-export const COMMANDS: readonly Command[] = [clearCommand, resumeCommand, modelCommand, effortCommand, permissionCommand, dialogCommand("context"), autocompactCommand, dialogCommand("key"), dialogCommand("doctor"), settingsCommand];
+const memoryCommand: Command = {
+  ...dialogCommand("memory"),
+  available: ({ controller }) => controller.getState().settings.memoryEnabled,
+};
+
+export const COMMANDS: readonly Command[] = [
+  clearCommand,
+  resumeCommand,
+  skillCommand,
+  modelCommand,
+  effortCommand,
+  permissionCommand,
+  dialogCommand("context"),
+  autocompactCommand,
+  memoryCommand,
+  instructionsCommand,
+  dialogCommand("key"),
+  dialogCommand("doctor"),
+  settingsCommand,
+];
 
 export function findCommand(name: string): Command | undefined {
   return COMMANDS.find((command) => command.name === name.toLowerCase());
