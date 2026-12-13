@@ -1,6 +1,6 @@
 import { askUser } from "./ask-user";
 import { memory } from "./memory";
-import { analyzeAudio, analyzeSongStructure, getAudioActivity } from "./read/audio";
+import { analyzeAudio, analyzePitch, analyzeSongStructure, getAudioActivity } from "./read/audio";
 import { findEmptyAreas, sampleColors } from "./read/colors";
 import { cornerPinFromPoints, getLayerBounds } from "./read/layout";
 import { listPresets } from "./read/presets";
@@ -68,6 +68,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   compareFrames,
   analyzeAudio,
   analyzeSongStructure,
+  analyzePitch,
   getAudioActivity,
   listEffects,
   listFonts,

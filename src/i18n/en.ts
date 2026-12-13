@@ -83,6 +83,7 @@ export const en = {
   "tool.sample_colors": "Sampled colors of {source}",
   "tool.find_empty_areas": "Found empty areas of {source}",
   "tool.analyze_song_structure": "Analyzed song structure of {source}",
+  "tool.analyze_pitch": "Analyzed pitch of {source}",
   "tool.get_layer_frame": "Viewed isolated layers of {comp}",
   "tool.get_camera_view": "Read camera view of {comp}",
   "tool.get_scene_map": "Viewed 3D scene map of {comp}",

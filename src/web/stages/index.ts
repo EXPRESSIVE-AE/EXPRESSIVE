@@ -5,6 +5,7 @@ import { sampleImageColors } from "./colors";
 import { compareImages } from "./compare";
 import { drawSceneMap } from "./scene";
 import { runPathOperation } from "./paths";
+import { analyzePitchFile } from "./pitch";
 import { analyzeSongFile } from "./song";
 import { errorMessage } from "../../util/error";
 
@@ -21,6 +22,8 @@ async function analyze(stage: ToolStage, input: Record<string, unknown>, prepare
       return jsonResult({ file: prepared.file, layer_start_time: prepared.layer_start_time, ...(await analyzeAudioFile(String(prepared.url), input)) });
     case "song":
       return jsonResult({ file: prepared.file, layer_start_time: prepared.layer_start_time, ...(await analyzeSongFile(String(prepared.url), input)) });
+    case "pitch":
+      return jsonResult({ file: prepared.file, layer_start_time: prepared.layer_start_time, ...(await analyzePitchFile(String(prepared.url), input)) });
     case "colors":
       return jsonResult(await sampleImageColors(prepared, input));
     case "areas":

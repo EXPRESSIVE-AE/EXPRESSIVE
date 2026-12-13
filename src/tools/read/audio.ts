@@ -5,6 +5,7 @@ import { stageForWeb } from "../../host/files";
 import activityDescription from "../../prompts/tools/get_audio_activity.md";
 import analyzeDescription from "../../prompts/tools/analyze_audio.md";
 import songDescription from "../../prompts/tools/analyze_song_structure.md";
+import pitchDescription from "../../prompts/tools/analyze_pitch.md";
 import { itemLabel, layerLabel } from "../describe";
 import { ToolError } from "../errors";
 import { has, num, obj, optNum, str, type Input } from "../input";
@@ -126,6 +127,31 @@ export const analyzeSongStructure: ToolDefinition = {
   },
   summarize(input, t) {
     return t("tool.analyze_song_structure", { source: sourceLabel(input) });
+  },
+  execute(input) {
+    return runRead(() => stageAudio(input));
+  },
+};
+
+export const analyzePitch: ToolDefinition = {
+  name: "analyze_pitch",
+  access: "read",
+  stage: "pitch",
+  description: pitchDescription,
+  inputSchema: {
+    type: "object",
+    properties: {
+      source: mediaSourceSchema,
+      from: { type: "number", description: "Start of the analysed range in seconds of the source. Default 0." },
+      to: { type: "number", description: "End of the analysed range in seconds of the source. Default the end." },
+      min_hz: { type: "number", minimum: 30, maximum: 4000, description: "Lowest fundamental frequency searched, in hertz. Default 60." },
+      max_hz: { type: "number", minimum: 30, maximum: 4000, description: "Highest fundamental frequency searched, in hertz. Default 1000." },
+      resolution: { type: "integer", minimum: 20, maximum: 1000, description: "Number of points in the pitch contour. Default 200." },
+    },
+    required: ["source"],
+  },
+  summarize(input, t) {
+    return t("tool.analyze_pitch", { source: sourceLabel(input) });
   },
   execute(input) {
     return runRead(() => stageAudio(input));

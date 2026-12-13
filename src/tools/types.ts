@@ -6,7 +6,7 @@ export type NativeTool = "memory" | "web";
 
 export type ToolFeature = "sessions" | "skills" | "skillScripts" | "web" | "render" | "script";
 
-export type ToolStage = "audio" | "song" | "colors" | "areas" | "compare" | "scene" | "paths";
+export type ToolStage = "audio" | "song" | "pitch" | "colors" | "areas" | "compare" | "scene" | "paths";
 
 export type ToolContent =
   | { type: "text"; text: string }

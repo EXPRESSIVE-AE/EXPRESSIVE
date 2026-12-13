@@ -85,6 +85,7 @@ export const ja: Record<MessageKey, string> = {
   "tool.sample_colors": "{source} の色を抽出",
   "tool.find_empty_areas": "{source} の空き領域を検索",
   "tool.analyze_song_structure": "{source} の曲構成を分析",
+  "tool.analyze_pitch": "{source} の音高を分析",
   "tool.get_layer_frame": "{comp} のレイヤーを分離して確認",
   "tool.get_camera_view": "{comp} のカメラ視野を取得",
   "tool.get_scene_map": "{comp} の3D配置図を確認",

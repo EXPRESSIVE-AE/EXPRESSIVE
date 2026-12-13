@@ -28,7 +28,7 @@ interface SongStructure {
   band_envelope: { start: number; step: number; low: number[]; mid: number[]; high: number[] };
 }
 
-function filter(samples: Float32Array, sampleRate: number, type: Filter, cutoff: number): Float32Array {
+export function filter(samples: Float32Array, sampleRate: number, type: Filter, cutoff: number): Float32Array {
   const omega = (2 * Math.PI * cutoff) / sampleRate;
   const cosine = Math.cos(omega);
   const alpha = Math.sin(omega) / Math.SQRT2;
