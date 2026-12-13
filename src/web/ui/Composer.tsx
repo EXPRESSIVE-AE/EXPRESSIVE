@@ -219,6 +219,16 @@ export function Composer() {
     return true;
   };
 
+  const recallLastMessage = (): boolean => {
+    const last = [...(agent.session?.transcript ?? [])].reverse().find((entry) => entry.kind === "user");
+    if (last?.kind !== "user") return false;
+    setText(last.text);
+    setMentions(last.mentions);
+    addAttachments(last.attachments);
+    focusAt(last.text.length);
+    return true;
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (suggestion && event.key === "Escape") {
       event.preventDefault();
@@ -237,6 +247,10 @@ export function Composer() {
         pick(activeRow);
         return;
       }
+    }
+    if (event.key === "ArrowUp" && text === "" && recallLastMessage()) {
+      event.preventDefault();
+      return;
     }
     if (event.key !== "Enter") return;
     const modifier = event.metaKey || event.ctrlKey;
@@ -266,7 +280,6 @@ export function Composer() {
     return () => node.removeEventListener("beforeinput", onBeforeInput);
   }, []);
 
-  const pending = [...agent.pendingNow, ...agent.queue];
   const toolWith = (status: ToolStatus) => agent.session?.transcript.find((entry): entry is ToolItem => entry.kind === "tool" && entry.status === status);
   const question = toolWith("awaiting_answer");
   const approval = toolWith("awaiting_approval");
@@ -275,16 +288,6 @@ export function Composer() {
     <div className="composer-area">
       {approval && <ApprovalCard key={approval.id} item={approval} />}
       {question && <QuestionCard key={question.id} item={question} />}
-      {pending.length > 0 && (
-        <div className="pending">
-          {pending.map((message) => (
-            <div key={message.id} className="pending-item">
-              <span className="chip">{t("ui.queued")}</span>
-              <span className="pending-text">{message.text}</span>
-            </div>
-          ))}
-        </div>
-      )}
       <div
         className={`composer${readOnly ? " is-disabled" : ""}`}
         onMouseDown={(event) => {

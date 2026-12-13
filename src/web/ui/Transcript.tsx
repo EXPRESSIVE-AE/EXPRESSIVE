@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { Mention, ToolItem, ToolStatus, TranscriptItem } from "../../agent/transcript";
+import type { OutgoingMessage } from "../../agent/agent";
 import type { MessageKey } from "../../i18n";
-import { copyText } from "../clipboard";
 import { AttachmentTile } from "./AttachmentTile";
+import { CopyButton } from "./CopyButton";
 import { Icon } from "./icons";
 import { Markdown } from "./Markdown";
 import { Field } from "./Field";
@@ -43,25 +44,6 @@ function groupTools(items: Activity[]): Array<ThinkingItem | ToolItem[]> {
     else groups.push([item]);
   }
   return groups;
-}
-
-function CopyButton({ text }: { text: () => string }) {
-  const t = useT();
-  const [copied, setCopied] = useState(false);
-  return (
-    <Pressable
-      className="message-action"
-      label={t("ui.copy")}
-      onPress={() =>
-        void copyText(text()).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        })
-      }
-    >
-      <Icon name={copied ? "check" : "copy"} size={14} />
-    </Pressable>
-  );
 }
 
 function withMentions(text: string, mentions: Mention[]) {
@@ -117,6 +99,62 @@ function UserMessage({ item, editing, canEdit, onEdit, onCancel }: { item: Extra
             <Icon name="pencil" size={14} />
           </Pressable>
         )}
+      </div>
+    </div>
+  );
+}
+
+function QueuedMessage({ message, editing }: { message: OutgoingMessage; editing: boolean }) {
+  const t = useT();
+  const controller = useController();
+  const [draft, setDraft] = useState(message.text);
+  const save = () => {
+    if (!draft.trim()) return;
+    controller.agent.saveQueued(message.id, draft.trim());
+  };
+  if (editing) {
+    return (
+      <div className="user-edit">
+        <Field
+          multiline
+          autoGrow
+          className="user-edit-input"
+          value={draft}
+          onChange={setDraft}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.shiftKey) return;
+            event.preventDefault();
+            save();
+          }}
+        />
+        <div className="button-row">
+          <Pressable className="button" onPress={() => controller.agent.releaseQueued()}>{t("ui.cancel")}</Pressable>
+          <Pressable className="button button-primary" onPress={save}>{t("ui.save")}</Pressable>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="user-message">
+      {message.attachments.length > 0 && (
+        <div className="tiles tiles-end">
+          {message.attachments.map((file) => <AttachmentTile key={file.path} file={file} />)}
+        </div>
+      )}
+      <div className="bubble is-queued">{withMentions(message.text, message.mentions)}</div>
+      <div className="message-actions">
+        <Pressable
+          className="message-action"
+          label={t("ui.edit")}
+          onPress={() => {
+            if (controller.agent.holdQueued(message.id)) setDraft(message.text);
+          }}
+        >
+          <Icon name="pencil" size={14} />
+        </Pressable>
+        <Pressable className="message-action" label={t("ui.cancelQueued")} onPress={() => controller.agent.cancelQueued(message.id)}>
+          <Icon name="close" size={14} />
+        </Pressable>
       </div>
     </div>
   );
@@ -282,7 +320,7 @@ function textsOf(blocks: Block[]): string[] {
   return blocks.flatMap((block) => (block.kind === "single" && block.item.kind === "text" && block.item.text.trim() ? [block.item.text] : []));
 }
 
-export function Transcript({ items, running, compact, readOnly }: { items: TranscriptItem[]; running: boolean; compact: boolean; readOnly: boolean }) {
+export function Transcript({ items, queued, editingQueued, running, compact, readOnly }: { items: TranscriptItem[]; queued: OutgoingMessage[]; editingQueued: string | null; running: boolean; compact: boolean; readOnly: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const [editing, setEditing] = useState<string | null>(null);
@@ -301,7 +339,7 @@ export function Transcript({ items, running, compact, readOnly }: { items: Trans
   }, [lastUserId]);
   useEffect(() => {
     if (following.current) end.current?.scrollIntoView({ block: "end" });
-  }, [items, running]);
+  }, [items, running, queued.length]);
   const segments = segmentsOf(blocksOf(items));
   const editIndex = editing ? segments.findIndex((segment) => segment.kind === "user" && segment.item.id === editing) : -1;
   const lastUser = [...segments].reverse().find((segment) => segment.kind === "user" && segment.item.anchor);
@@ -345,6 +383,11 @@ export function Transcript({ items, running, compact, readOnly }: { items: Trans
           </div>
         );
       })}
+      {queued.map((message) => (
+        <div key={message.id} className="turn">
+          <QueuedMessage message={message} editing={editingQueued === message.id} />
+        </div>
+      ))}
       <div ref={end} />
     </div>
   );

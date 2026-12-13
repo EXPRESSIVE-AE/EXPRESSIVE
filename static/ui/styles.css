@@ -313,6 +313,12 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+.bubble.is-queued {
+  border: 1px dashed var(--border-strong);
+  background-color: transparent;
+  color: var(--text-secondary);
+}
+
 
 .chip {
   display: inline-flex;
@@ -603,28 +609,6 @@ textarea {
   max-width: var(--content-width);
   margin: 0 auto;
   padding: 8px 12px 10px;
-}
-
-.pending {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.pending-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.pending-text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--text-secondary);
-  font-size: var(--font-ui);
 }
 
 .composer {
@@ -1823,7 +1807,8 @@ textarea {
 .md ol,
 .md pre,
 .md blockquote,
-.md .md-table {
+.md .md-table,
+.md .md-code {
   margin: 0 0 10px;
 }
 
@@ -1861,6 +1846,22 @@ textarea {
   padding: 10px 12px;
   overflow-x: auto;
   border-radius: var(--radius);
+  background-color: var(--surface-sunken);
+}
+
+.md .md-code {
+  position: relative;
+}
+
+.md .md-code pre {
+  margin: 0;
+  padding-right: 36px;
+}
+
+.md-code-copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
   background-color: var(--surface-sunken);
 }
 

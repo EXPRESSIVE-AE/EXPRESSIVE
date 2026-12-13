@@ -43,6 +43,7 @@ export interface AgentState {
   running: boolean;
   queue: OutgoingMessage[];
   pendingNow: OutgoingMessage[];
+  editingQueued: string | null;
   restoredDraft: { id: string; text: string } | null;
 }
 
@@ -97,7 +98,7 @@ const FAILURE_NOTICES: Partial<Record<ProviderErrorKind, MessageKey>> = {
 const UNREADABLE_CONTEXT = "<ae_context>\nunreadable\n</ae_context>";
 
 export class Agent {
-  private state: AgentState = { session: null, running: false, queue: [], pendingNow: [], restoredDraft: null };
+  private state: AgentState = { session: null, running: false, queue: [], pendingNow: [], editingQueued: null, restoredDraft: null };
   private readonly listeners = new Set<() => void>();
   private readonly waiters = new Map<string, (decision: Decision) => void>();
   private readonly blockItems = new Map<number, string>();
@@ -119,7 +120,38 @@ export class Agent {
 
   openSession(session: SessionRecord | null): void {
     if (this.state.running) return;
-    this.update({ session, queue: [], pendingNow: [] });
+    this.update({ session, queue: [], pendingNow: [], editingQueued: null });
+  }
+
+  holdQueued(id: string): boolean {
+    if (!this.isQueued(id)) return false;
+    this.update({ editingQueued: id });
+    return true;
+  }
+
+  saveQueued(id: string, text: string): void {
+    const revise = (messages: OutgoingMessage[]) => messages.map((message) => (message.id === id ? { ...message, text, mentions: presentMentions(text, message.mentions) } : message));
+    this.update({ queue: revise(this.state.queue), pendingNow: revise(this.state.pendingNow) });
+    this.releaseQueued();
+  }
+
+  cancelQueued(id: string): void {
+    const remaining = (messages: OutgoingMessage[]) => messages.filter((message) => message.id !== id);
+    this.update({ queue: remaining(this.state.queue), pendingNow: remaining(this.state.pendingNow) });
+    if (this.state.editingQueued === id) this.releaseQueued();
+  }
+
+  releaseQueued(): void {
+    this.update({ editingQueued: null });
+    if (!this.state.running && this.isWaiting()) void this.run(async () => {});
+  }
+
+  private isQueued(id: string): boolean {
+    return [...this.state.pendingNow, ...this.state.queue].some((message) => message.id === id);
+  }
+
+  private isWaiting(): boolean {
+    return this.state.pendingNow.length > 0 || this.state.queue.length > 0;
   }
 
   send(text: string, attachments: Attachment[], mentions: Mention[] = []): Promise<void> {
@@ -202,6 +234,7 @@ export class Agent {
     this.update({
       queue: [],
       pendingNow: [],
+      editingQueued: null,
       restoredDraft: held.length > 0 ? { id: randomId(), text: held.map((message) => message.text).join("\n\n") } : this.state.restoredDraft,
     });
   }
@@ -243,10 +276,10 @@ export class Agent {
   }
 
   private nextQueued(): OutgoingMessage | null {
-    if (this.stopRequested || this.state.queue.length === 0) return null;
-    const message = combine(this.state.queue);
-    this.update({ queue: [] });
-    return message;
+    const waiting = [...this.state.pendingNow, ...this.state.queue];
+    if (this.stopRequested || this.state.editingQueued !== null || waiting.length === 0) return null;
+    this.update({ queue: [], pendingNow: [] });
+    return combine(waiting);
   }
 
   private applied(): AppliedState {
@@ -374,7 +407,7 @@ export class Agent {
       }
 
       const results = await this.runTools(outcome.toolCalls);
-      const followUps = this.state.pendingNow;
+      const followUps = this.state.editingQueued === null ? this.state.pendingNow : [];
       const followUp = followUps.length > 0 ? combine(followUps) : null;
       if (followUp) {
         this.update({ pendingNow: [] });

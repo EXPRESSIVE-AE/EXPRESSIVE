@@ -87,7 +87,7 @@ export function App() {
       {app.error && <div className="notice notice-error banner"><Icon name="alert" size={14} tone="danger" /><span>{app.error}</span></div>}
       <div className="main">
         {transcript.length > 0 ? (
-          <Transcript items={transcript} running={agent.running} compact={app.settings.activityDisplay === "compact"} readOnly={isReadOnlySession(agent.session, app.project)} />
+          <Transcript items={transcript} queued={[...agent.pendingNow, ...agent.queue]} editingQueued={agent.editingQueued} running={agent.running} compact={app.settings.activityDisplay === "compact"} readOnly={isReadOnlySession(agent.session, app.project)} />
         ) : (
           <div className="greeting">{t(greetingKey(new Date().getHours()))}</div>
         )}
