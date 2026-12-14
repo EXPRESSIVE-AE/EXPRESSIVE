@@ -27,7 +27,7 @@ function resourcePaths(skill: SkillInfo): string[] {
   return skill.files.filter((file) => file.kind === "resource").map((file) => file.path);
 }
 
-function skillsPrompt(skills: SkillInfo[], scriptExecution: boolean): string | null {
+export function skillsPrompt(skills: SkillInfo[], scriptExecution: boolean): string | null {
   if (skills.length === 0) return null;
   const list = skills.map((skill) => {
     const names = scriptNames(skill);
@@ -56,11 +56,9 @@ export function buildSystemPrompt(settings: FeatureSettings, tools: HostTool[], 
     .join("\n\n");
 }
 
-export function buildToolSpecs(settings: FeatureSettings, tools: HostTool[], skills: SkillInfo[]): ToolSpec[] {
+export function buildToolSpecs(settings: FeatureSettings, tools: HostTool[]): ToolSpec[] {
   const features: Record<ToolFeature, boolean> = {
     sessions: settings.sessionReference,
-    skills: skills.length > 0,
-    skillScripts: settings.scriptExecution && skills.some((skill) => scriptNames(skill).length > 0),
     web: settings.webAccess,
     render: settings.rendering,
     script: settings.scriptExecution,

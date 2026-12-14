@@ -8,7 +8,7 @@ import { jsonError, jsonResult, type ToolOutcome, type ToolStage } from "../tool
 import { errorMessage } from "../util/error";
 import { randomId } from "../util/id";
 import { changedKeys, renderEnvironment } from "./environment";
-import { buildSystemPrompt, buildToolSpecs, type FeatureSettings } from "./prompt";
+import { buildSystemPrompt, buildToolSpecs, skillsPrompt, type FeatureSettings } from "./prompt";
 import type { AppliedState, Attachment, Mention, ToolItem, TranscriptItem, UserAnchor } from "./transcript";
 
 export type AgentPreferences = FeatureSettings & Pick<Settings, "model" | "effort" | "compactionRatio" | "permissionMode">;
@@ -203,7 +203,11 @@ export class Agent {
   }
 
   private toolSpecs(): ToolSpec[] {
-    return buildToolSpecs(this.env.preferences(), this.env.tools(), this.env.skills());
+    return buildToolSpecs(this.env.preferences(), this.env.tools());
+  }
+
+  private skillsSection(tools: ToolSpec[]): string | null {
+    return skillsPrompt(this.env.skills(), tools.some((tool) => tool.name === "run_skill_script"));
   }
 
   private anchored(itemId: string): { index: number; item: Extract<TranscriptItem, { kind: "user" }>; anchor: UserAnchor } | null {
@@ -220,6 +224,7 @@ export class Agent {
       current.history = current.history.slice(0, historyLength);
       current.appliedInstructions = applied.instructions;
       current.appliedEnvironment = applied.environment;
+      current.appliedSkills = applied.skills ?? null;
     });
     this.persist();
   }
@@ -284,7 +289,7 @@ export class Agent {
 
   private applied(): AppliedState {
     const session = this.state.session!;
-    return { instructions: session.appliedInstructions, environment: session.appliedEnvironment };
+    return { instructions: session.appliedInstructions, environment: session.appliedEnvironment, skills: session.appliedSkills ?? null };
   }
 
   private async ensureSession(message: OutgoingMessage): Promise<void> {
@@ -293,6 +298,7 @@ export class Agent {
     const now = Date.now();
     const preferences = this.env.preferences();
     const instructions = this.env.instructions();
+    const tools = this.toolSpecs();
     const session: SessionRecord = {
       id: randomId(),
       projectId,
@@ -303,11 +309,12 @@ export class Agent {
       model: preferences.model,
       effort: preferences.effort,
       systemPrompt: this.systemPrompt(),
-      tools: this.toolSpecs(),
+      tools,
       baseInstructions: instructions,
       appliedInstructions: instructions,
       baseEnvironment: message.environment,
       appliedEnvironment: message.environment,
+      appliedSkills: this.skillsSection(tools),
       history: [],
       transcript: [],
       contextTokens: 0,
@@ -332,6 +339,12 @@ export class Agent {
       if (environment && changed.length > 0) {
         current.history.push(provider.environmentUpdate(renderEnvironment(environment, changed)));
         current.appliedEnvironment = environment;
+      }
+      // Sessions saved before skills were tracked have no applied value, so they receive the list once.
+      const skills = this.skillsSection(current.tools);
+      if (skills !== (current.appliedSkills ?? null)) {
+        current.history.push(provider.skillsUpdate(skills ?? "No skills are installed now."));
+        current.appliedSkills = skills;
       }
     });
     const anchor: UserAnchor = { historyStart, historyEnd: this.state.session!.history.length, before, after: this.applied() };

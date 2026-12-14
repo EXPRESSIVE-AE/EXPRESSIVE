@@ -113,6 +113,7 @@ export interface Provider {
   toolResults(results: ToolResultInput[], followUp: UserInput | null): HistoryEntry;
   instructionsUpdate(instructions: string): HistoryEntry;
   environmentUpdate(environment: string): HistoryEntry;
+  skillsUpdate(skills: string): HistoryEntry;
   runTurn(request: TurnRequest, onEvent: (event: TurnEvent) => void): Promise<TurnOutcome>;
   measureContext(request: ContextRequest): Promise<ContextBreakdown>;
 }

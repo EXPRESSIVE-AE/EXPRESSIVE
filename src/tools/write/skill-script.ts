@@ -14,7 +14,7 @@ function argsOf(input: Record<string, unknown>): Record<string, unknown> {
 export const runSkillScript: ToolDefinition = {
   name: "run_skill_script",
   access: "write",
-  feature: "skillScripts",
+  feature: "script",
   description,
   inputSchema: {
     type: "object",

@@ -18,6 +18,7 @@ export interface Mention {
 export interface AppliedState {
   instructions: string | null;
   environment: EnvironmentValues | null;
+  skills: string | null;
 }
 
 export interface UserAnchor {

@@ -246,6 +246,9 @@ export const anthropicProvider: Provider = {
   environmentUpdate(environment) {
     return historyEntry("system", { role: "system", content: `These environment values changed and now apply:\n\n${environment}` });
   },
+  skillsUpdate(skills) {
+    return historyEntry("system", { role: "system", content: `The installed skills changed. From now on, this replaces any list of skills given earlier:\n\n${skills}` });
+  },
   runTurn,
   measureContext,
 };

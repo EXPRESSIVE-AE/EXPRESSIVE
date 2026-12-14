@@ -7,6 +7,7 @@ const uxp = require("uxp");
 
 const SKILL_FILE = "SKILL.md";
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const STAGING_FOLDER = ".incoming";
 const IGNORED = /(^|\/)(__MACOSX|\.DS_Store)(\/|$)/;
 const TEXT_FILE = /\.(md|markdown|txt|json|csv|tsv|ya?ml|xml|html?|css|jsx?|tsx?|py|sh)$/i;
 
@@ -17,12 +18,19 @@ interface PendingSkill {
 
 let pending: PendingSkill | null = null;
 
+const BLOCK_SCALAR = /^[>|][0-9+-]*$/;
+
 function frontmatter(text: string): { name: string | null; description: string | null } {
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const lines = (match?.[1] ?? "").split(/\r?\n/);
   const values: Record<string, string> = {};
-  for (const line of (match?.[1] ?? "").split(/\r?\n/)) {
-    const field = line.match(/^([A-Za-z_-]+):\s*(.*)$/);
-    if (field) values[field[1]!] = field[2]!.trim().replace(/^(["'])(.*)\1$/, "$2");
+  for (let index = 0; index < lines.length; index++) {
+    const field = lines[index]!.match(/^([A-Za-z_-]+):\s*(.*)$/);
+    if (!field) continue;
+    const first = field[2]!.trim();
+    const parts = BLOCK_SCALAR.test(first) ? [] : [first];
+    while (index + 1 < lines.length && /^(\s|$)/.test(lines[index + 1]!)) parts.push(lines[++index]!.trim());
+    values[field[1]!] = parts.filter(Boolean).join(" ").replace(/^(["'])(.*)\1$/, "$2");
   }
   return { name: values.name || null, description: values.description || null };
 }
@@ -178,20 +186,44 @@ export async function createSkill(name: string, description: string, instruction
   return describe(name, skillText, [SKILL_FILE, ...paths]);
 }
 
-export async function installPendingSkill(): Promise<void> {
-  if (!pending) throw new Error("There is no skill waiting to be installed.");
-  const { name, files } = pending;
-  pending = null;
-  const root = await skillsRoot();
-  const existing = await childEntry(root, name);
-  if (existing) await removeEntry(existing);
-  const folder = await root.createFolder(name);
+async function writeArchiveFiles(folder: storage.Folder, files: Map<string, Uint8Array>): Promise<void> {
   for (const [path, data] of files) {
     const segments = path.split("/");
     let target = folder;
     for (const segment of segments.slice(0, -1)) target = await childFolder(target, segment);
     const file = await target.createFile(segments[segments.length - 1]!, { overwrite: true });
     await file.write(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer, { format: uxp.storage.formats.binary });
+  }
+}
+
+// Writes the files once into a scratch folder, so that a file the disk rejects fails before the installed skill is removed.
+async function rehearseInstall(root: storage.Folder, files: Map<string, Uint8Array>): Promise<void> {
+  const stale = await childEntry(root, STAGING_FOLDER);
+  if (stale) await removeEntry(stale);
+  const staging = await root.createFolder(STAGING_FOLDER);
+  try {
+    await writeArchiveFiles(staging, files);
+  } finally {
+    await removeEntry(staging);
+  }
+}
+
+export async function installPendingSkill(): Promise<void> {
+  if (!pending) throw new Error("There is no skill waiting to be installed.");
+  const { name, files } = pending;
+  pending = null;
+  const root = await skillsRoot();
+  const existing = await childEntry(root, name);
+  if (existing) {
+    await rehearseInstall(root, files);
+    await removeEntry(existing);
+  }
+  const folder = await root.createFolder(name);
+  try {
+    await writeArchiveFiles(folder, files);
+  } catch (error) {
+    await removeEntry(folder);
+    throw error;
   }
 }
 

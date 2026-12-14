@@ -43,7 +43,6 @@ async function readImage(input: Record<string, unknown>, path: string, mediaType
 export const readSkill: ToolDefinition = {
   name: "read_skill",
   access: "read",
-  feature: "skills",
   description,
   inputSchema: {
     type: "object",

@@ -109,6 +109,7 @@ export interface SessionRecord {
   appliedInstructions: string | null;
   baseEnvironment: EnvironmentValues | null;
   appliedEnvironment: EnvironmentValues | null;
+  appliedSkills: string | null;
   history: HistoryEntry[];
   transcript: TranscriptItem[];
   contextTokens: number;
